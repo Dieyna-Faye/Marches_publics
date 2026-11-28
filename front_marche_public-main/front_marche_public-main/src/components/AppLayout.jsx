@@ -11,7 +11,7 @@ const navigation = [
   { to: '/app', label: 'Vue d’ensemble', icon: LayoutDashboard, end: true, roles: ['admin', 'authority', 'supplier', 'commission', 'auditor'] },
   { to: '/app/appels-offres', label: "Appels d’offres", icon: Megaphone, roles: ['admin', 'authority', 'supplier', 'commission', 'auditor'] },
   { to: '/app/soumissions', label: 'Soumissions', icon: FileStack, roles: ['admin', 'authority', 'supplier', 'commission', 'auditor'] },
-  { to: '/app/assistant', label: 'Assistant', icon: BrainCircuit, roles: ['admin', 'authority', 'supplier', 'commission', 'auditor'] },
+  { to: '/app/assistant', label: 'Omar', icon: BrainCircuit, roles: ['admin', 'authority', 'supplier', 'commission', 'auditor'] },
   { to: '/app/fournisseurs', label: 'Fournisseurs', icon: Building2, roles: ['authority'] },
   { to: '/app/analyse', label: 'Analyse approfondie', icon: BrainCircuit, roles: ['commission'] },
   { to: '/app/scoring', label: 'Scoring', icon: BarChart3, roles: ['admin', 'authority', 'commission'] },
