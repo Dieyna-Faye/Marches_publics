@@ -1425,27 +1425,62 @@
 .admin-users-head h1 { margin: 0 0 10px; font-size: 40px; }
 .admin-users-head p { margin: 0; color: #78909c; font-size: 12px; }
 .admin-users-head > a { min-height: 38px; padding: 0 18px; display: inline-flex; align-items: center; gap: 5px; border-radius: 5px; background: var(--navy); color: #fff; font-size: 10px; font-weight: 800; }
-.admin-users-total { width: 390px; min-height: 190px; margin-bottom: 30px; padding: 28px 26px; border-radius: 14px; background: var(--navy); color: #fff; }
-.admin-users-total header { display: flex; align-items: center; justify-content: space-between; }
-.admin-users-total header span { font-size: 12px; font-weight: 800; }
-.admin-users-total header svg { color: #95a8b2; }
-.admin-users-total strong { display: block; margin: -12px 0 25px; color: #c8d9e6; font: 700 41px 'Outfit'; }
-.admin-users-total small { color: #d6e0e5; font-size: 10px; }
-.admin-role-tabs { margin-bottom: 29px; display: flex; flex-wrap: wrap; gap: 14px; }
-.admin-role-tabs button { min-height: 48px; padding: 0 15px; display: inline-flex; align-items: center; gap: 8px; border: 0; border-radius: 7px; background: #c8dce6; color: var(--navy); font-size: 12px; font-weight: 800; cursor: pointer; }
-.admin-role-tabs button small { min-width: 20px; padding: 2px 5px; border-radius: 9px; background: rgba(255,255,255,.55); font-size: 8px; }
-.admin-role-tabs button.active { box-shadow: inset 0 -3px 0 var(--navy); background: #b9d1dd; }
-.admin-user-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; }
-.admin-user-card { min-width: 0; min-height: 135px; padding: 16px; border: 1px solid #d4e0e5; border-left: 2px solid var(--navy); border-radius: 14px; background: #fff; box-shadow: 0 3px 5px rgba(47,65,86,.18); }
-.admin-user-card header { display: flex; align-items: center; justify-content: space-between; }
-.admin-user-card header > span { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; background: #62899a; color: #fff; font-size: 10px; font-weight: 800; }
-.admin-user-card header > div { display: flex; gap: 7px; }
-.admin-user-card header button { width: 24px; height: 24px; padding: 0; display: grid; place-items: center; border: 0; background: transparent; color: #607884; cursor: pointer; }
-.admin-user-card h2 { margin: 12px 0 5px; overflow: hidden; font-size: 14px; line-height: 1.2; text-overflow: ellipsis; white-space: nowrap; }
-.admin-user-card p { margin: 0 0 7px; overflow: hidden; color: #7a8c94; font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
-.admin-user-card > small { padding: 3px 7px; border-radius: 10px; background: #e8f0f4; color: #567c8d; font-size: 7px; font-weight: 700; }
-.admin-user-card time { margin-top: 9px; display: block; color: #e16857; font-size: 8px; text-align: right; }
-.admin-users-footer { margin-top: 54px; color: #7c8f98; font-size: 9px; }
+/* Directory (Utilisateurs) */
+.directory-head { margin-bottom: 34px; display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; }
+.directory-head h1 { margin: 6px 0 9px; font-size: 38px; }
+.directory-head p { margin: 0; max-width: 480px; color: var(--gray-500); font-size: 12px; line-height: 1.6; }
+.directory-head__eyebrow { display: block; color: var(--steel); font: 800 9px 'Mulish'; letter-spacing: .13em; }
+
+.directory-tabs { margin-bottom: 26px; display: flex; flex-wrap: wrap; gap: 2px; border-bottom: 1px solid var(--border); }
+.directory-tabs button { position: relative; min-height: 44px; padding: 0 4px; margin-right: 22px; display: inline-flex; align-items: center; gap: 8px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--gray-400); font: 700 11px 'Mulish'; cursor: pointer; transition: color .15s; }
+.directory-tabs button:hover { color: var(--navy); }
+.directory-tabs button.active { border-bottom-color: var(--navy); color: var(--navy); }
+.directory-tabs__dot { width: 7px; height: 7px; border-radius: 50%; background: var(--gray-400); }
+.directory-tabs button[data-accent="ADMIN"] .directory-tabs__dot { background: var(--navy); }
+.directory-tabs button[data-accent="AUTORITE_CONTRACTANTE"] .directory-tabs__dot { background: var(--steel); }
+.directory-tabs button[data-accent="COMMISSION_EVALUATION"] .directory-tabs__dot { background: var(--orange); }
+.directory-tabs button[data-accent="AUDITEUR"] .directory-tabs__dot { background: var(--red); }
+.directory-tabs button[data-accent="FOURNISSEUR"] .directory-tabs__dot { background: var(--green); }
+.directory-tabs button[data-accent="ALL"] .directory-tabs__dot { background: linear-gradient(135deg, var(--navy) 25%, var(--orange) 25% 50%, var(--green) 50% 75%, var(--red) 75%); }
+.directory-tabs button b { padding: 1px 6px; border-radius: 8px; background: #eef1f3; color: var(--gray-500); font-size: 9px; }
+.directory-tabs button.active b { background: var(--ice); color: var(--navy); }
+
+.directory-list { border-top: 1px solid var(--border); }
+.directory-row { position: relative; min-height: 64px; padding: 10px 14px 10px 18px; display: grid; grid-template-columns: 38px minmax(0,1.6fr) minmax(0,1fr) auto 56px; align-items: center; gap: 18px; border-bottom: 1px solid var(--border); transition: background .12s; }
+.directory-row::before { content: ''; position: absolute; left: 0; top: 10px; bottom: 10px; width: 3px; border-radius: 2px; background: var(--gray-400); }
+.directory-row:hover { background: #fafcfd; }
+.directory-row[data-accent="ADMIN"]::before { background: var(--navy); }
+.directory-row[data-accent="AUTORITE_CONTRACTANTE"]::before { background: var(--steel); }
+.directory-row[data-accent="COMMISSION_EVALUATION"]::before { background: var(--orange); }
+.directory-row[data-accent="AUDITEUR"]::before { background: var(--red); }
+.directory-row[data-accent="FOURNISSEUR"]::before { background: var(--green); }
+.directory-row__avatar { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 9px; background: #edf0f2; color: var(--navy); font: 800 11px 'Mulish'; }
+.directory-row[data-accent="ADMIN"] .directory-row__avatar { background: #e8eef1; color: var(--navy); }
+.directory-row[data-accent="AUTORITE_CONTRACTANTE"] .directory-row__avatar { background: #e7f1f5; color: #38667a; }
+.directory-row[data-accent="COMMISSION_EVALUATION"] .directory-row__avatar { background: #fff0e1; color: #b95b0e; }
+.directory-row[data-accent="AUDITEUR"] .directory-row__avatar { background: #fdeae7; color: #b93b28; }
+.directory-row[data-accent="FOURNISSEUR"] .directory-row__avatar { background: #e6f5ef; color: #176345; }
+.directory-row__identity { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.directory-row__identity b { overflow: hidden; color: var(--navy); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.directory-row__identity small { overflow: hidden; color: var(--gray-400); font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+.directory-row__role { overflow: hidden; color: var(--gray-500); font: 700 10px 'Mulish'; text-overflow: ellipsis; white-space: nowrap; }
+.directory-row__date { color: var(--gray-400); font-size: 9px; white-space: nowrap; }
+.directory-row__actions { display: flex; justify-content: flex-end; gap: 4px; opacity: 0; transition: opacity .12s; }
+.directory-row:hover .directory-row__actions, .directory-row:focus-within .directory-row__actions { opacity: 1; }
+.directory-row__actions button { width: 26px; height: 26px; display: grid; place-items: center; border: 1px solid var(--border); border-radius: 6px; background: #fff; color: var(--gray-500); cursor: pointer; }
+.directory-row__actions button:hover { border-color: var(--steel); color: var(--steel); }
+.directory-row__actions .directory-row__danger:hover { border-color: var(--red); color: var(--red); }
+.directory-footer { margin-top: 18px; color: var(--gray-400); font-size: 10px; }
+.directory-footer span { color: var(--navy); font-weight: 700; }
+
+@media (max-width: 760px) {
+  .directory-row { grid-template-columns: 30px 1fr auto; grid-template-areas: "avatar identity actions" "avatar role date"; row-gap: 6px; }
+  .directory-row__avatar { grid-area: avatar; }
+  .directory-row__identity { grid-area: identity; }
+  .directory-row__actions { grid-area: actions; opacity: 1; }
+  .directory-row__role { grid-area: role; }
+  .directory-row__date { grid-area: date; justify-self: end; }
+}
 
 /* Figma — cartes des appels d’offres dans les espaces connectés */
 .dashboard-tender-card { position: relative; min-width: 0; min-height: 390px; overflow: hidden; border-radius: 18px; background: #142431; color: #fff; }
@@ -1482,19 +1517,14 @@
   .supplier-next-action > a { margin-left: 0; width: 100%; justify-content: center; }
 }
 
-@media (max-width: 1150px) {
-  .admin-user-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-}
 @media (max-width: 850px) {
-  .admin-user-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .admin-users-head h1 { font-size: 33px; }
+  .admin-users-head h1, .directory-head h1 { font-size: 33px; }
 }
 @media (max-width: 560px) {
-  .admin-users-head { align-items: flex-start; flex-direction: column; }
-  .admin-users-total { width: 100%; }
-  .admin-user-grid { grid-template-columns: 1fr; }
-  .admin-role-tabs { display: grid; grid-template-columns: 1fr 1fr; }
-  .admin-role-tabs button { justify-content: space-between; }
+  .admin-users-head, .directory-head { align-items: flex-start; flex-direction: column; }
+  .directory-tabs { gap: 14px 22px; }
+  .directory-row { grid-template-columns: 30px 1fr; grid-template-areas: "avatar identity" "avatar role" "avatar date" "actions actions"; row-gap: 5px; }
+  .directory-row__actions { grid-area: actions; justify-content: flex-start; opacity: 1; margin-top: 6px; padding-top: 8px; border-top: 1px dashed var(--border); }
 }
 
 /* Analyse commission — examen des pièces sur toute la largeur */

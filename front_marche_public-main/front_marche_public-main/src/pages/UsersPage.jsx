@@ -1,4 +1,4 @@
-import { Pencil, Plus, Trash2, UsersRound } from 'lucide-react'
+import { Pencil, Plus, Power, UsersRound } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { EmptyState, Modal } from '../components/ui'
@@ -7,13 +7,15 @@ import { userService } from '../services/userService'
 import { formatDate, roleLabels } from '../utils/formatters'
 
 const roleFilters = [
-  ['ALL', 'Tous'],
+  ['ALL', 'Tous les comptes'],
   ['FOURNISSEUR', 'Fournisseurs'],
   ['AUTORITE_CONTRACTANTE', 'Autorité Contractante'],
   ['COMMISSION_EVALUATION', "Commission d’évaluation"],
   ['AUDITEUR', 'Auditeur'],
   ['ADMIN', 'Administrateur'],
 ]
+
+const roleOrder = ['ADMIN', 'AUTORITE_CONTRACTANTE', 'COMMISSION_EVALUATION', 'AUDITEUR', 'FOURNISSEUR']
 
 const initials = (name = '') => name.split(/\s+/).filter(Boolean).map((part) => part[0]).slice(0, 2).join('').toUpperCase()
 
@@ -41,7 +43,14 @@ export default function UsersPage() {
 
   useEffect(() => { load() }, [])
 
-  const filtered = useMemo(() => users.filter((user) => roleFilter === 'ALL' || user.role === roleFilter), [roleFilter, users])
+  const filtered = useMemo(() => {
+    const base = users.filter((user) => roleFilter === 'ALL' || user.role === roleFilter)
+    if (roleFilter !== 'ALL') return base
+    return [...base].sort((a, b) => {
+      const order = roleOrder.indexOf(a.role) - roleOrder.indexOf(b.role)
+      return order !== 0 ? order : (a.nom || '').localeCompare(b.nom || '')
+    })
+  }, [roleFilter, users])
 
   const openEdit = (user) => {
     setEditing(user)
@@ -74,18 +83,46 @@ export default function UsersPage() {
   }
 
   return <div className="admin-users-page">
-    <header className="admin-users-head"><div><h1>Gestion des utilisateurs</h1><p>Supervisez et gérez l’ensemble des utilisateurs.</p></div><Link to="/app/utilisateurs/nouveau"><Plus size={13} /> Nouvel utilisateur</Link></header>
+    <header className="directory-head">
+      <div>
+        <span className="directory-head__eyebrow">ANNUAIRE · {users.length} COMPTE{users.length === 1 ? '' : 'S'} ENREGISTRÉ{users.length === 1 ? '' : 'S'}</span>
+        <h1>Utilisateurs</h1>
+        <p>Qui a accès à la plateforme, avec quel rôle et quelles permissions.</p>
+      </div>
+      <Link className="btn btn--primary" to="/app/utilisateurs/nouveau"><Plus size={16} /> Nouvel utilisateur</Link>
+    </header>
 
-    <article className="admin-users-total"><header><span>Utilisateurs</span><UsersRound size={41} /></header><strong>{users.length}</strong><small>Total compté de tous les utilisateurs</small></article>
+    <nav className="directory-tabs" aria-label="Filtrer les utilisateurs par rôle">
+      {roleFilters.map(([value, label]) => <button className={roleFilter === value ? 'active' : ''} data-accent={value} onClick={() => setRoleFilter(value)} type="button" key={value}>
+        <i className="directory-tabs__dot" />
+        {label}
+        <b>{value === 'ALL' ? users.length : users.filter((user) => user.role === value).length}</b>
+      </button>)}
+    </nav>
 
-    <nav className="admin-role-tabs" aria-label="Filtrer les utilisateurs par rôle">{roleFilters.map(([value, label]) => <button className={roleFilter === value ? 'active' : ''} onClick={() => setRoleFilter(value)} type="button" key={value}>{label}<small>{value === 'ALL' ? users.length : users.filter((user) => user.role === value).length}</small></button>)}</nav>
+    {loading
+      ? <div className="loading-state"><span className="spinner" /> Chargement des utilisateurs…</div>
+      : error
+        ? <EmptyState icon={UsersRound} title="Utilisateurs indisponibles" description={error} />
+        : filtered.length === 0
+          ? <EmptyState icon={UsersRound} title="Aucun utilisateur" description="Aucun compte ne correspond au rôle sélectionné." />
+          : <div className="directory-list" role="list">
+            {filtered.map((user) => <article className="directory-row" data-accent={user.role} key={user.id} role="listitem">
+              <span className="directory-row__avatar">{initials(user.nom)}</span>
+              <div className="directory-row__identity">
+                <b>{user.nom}</b>
+                <small>{user.email}</small>
+              </div>
+              <span className="directory-row__role">{roleLabels[user.role] || user.role}</span>
+              <time className="directory-row__date" dateTime={user.createdAt}>Depuis le {formatDate(user.createdAt)}</time>
+              <div className="directory-row__actions">
+                <button onClick={() => openEdit(user)} title="Modifier le rôle" type="button"><Pencil size={14} /></button>
+                <button className="directory-row__danger" onClick={() => deactivate(user)} title="Désactiver le compte" type="button"><Power size={14} /></button>
+              </div>
+            </article>)}
+          </div>}
 
-    {loading ? <div className="loading-state"><span className="spinner" /> Chargement des utilisateurs…</div> : error ? <EmptyState icon={UsersRound} title="Utilisateurs indisponibles" description={error} /> : filtered.length === 0 ? <EmptyState icon={UsersRound} title="Aucun utilisateur" description="Aucun compte ne correspond au rôle sélectionné." /> : <div className="admin-user-grid">{filtered.map((user) => <article className="admin-user-card" key={user.id}>
-      <header><span>{initials(user.nom)}</span><div><button onClick={() => deactivate(user)} title="Désactiver" type="button"><Trash2 size={15} /></button><button onClick={() => openEdit(user)} title="Modifier le rôle" type="button"><Pencil size={14} /></button></div></header>
-      <h2>{user.nom}</h2><p>{user.email}</p><small>{roleLabels[user.role] || user.role}</small><time>Enregistré le {formatDate(user.createdAt)}</time>
-    </article>)}</div>}
-
-    <footer className="admin-users-footer">Affichage de 1 à {filtered.length} sur {filtered.length} résultat(s)</footer>
+    <footer className="directory-footer"><span>{filtered.length} compte{filtered.length === 1 ? '' : 's'}</span> affiché{filtered.length === 1 ? '' : 's'} sur {users.length} au total</footer>
 
     <Modal open={Boolean(editing)} onClose={() => setEditing(null)} title="Modifier le rôle" footer={<><button className="btn btn--ghost" onClick={() => setEditing(null)} type="button">Annuler</button><button className="btn btn--primary" disabled={saving} onClick={updateRole} type="button">{saving ? <span className="spinner" /> : 'Enregistrer'}</button></>}>
       {editing && <div className="form"><p><b>{editing.nom}</b><br /><small>{editing.email}</small></p><label>Rôle<select value={editRole} onChange={(event) => setEditRole(event.target.value)}>{roleFilters.filter(([value]) => value !== 'ALL').map(([value, label]) => <option value={value} key={value}>{label}</option>)}</select></label></div>}
