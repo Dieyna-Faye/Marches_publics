@@ -10,10 +10,17 @@ import { displayReference, formatMoney, tenderBelongsToUser, toTenderView } from
 
 function DashboardMetricCards({ items }) {
   return <div className="dashboard-metrics">{items.map((item) => {
-    const [, label, value, helper, tone = 'blue'] = item
-    return <article className="dashboard-metric-card" data-tone={tone} key={label}>
+    const [Icon, label, value, helper, tone = 'blue', to] = item
+    const body = <>
+      <div className="dashboard-metric-card__top">
+        {Icon && <span className="dashboard-metric-card__icon"><Icon size={17} /></span>}
+        {to && <ArrowUpRight className="dashboard-metric-card__arrow" size={16} />}
+      </div>
       <span>{label}</span><strong>{value}</strong><small>{helper}</small>
-    </article>
+    </>
+    return to
+      ? <Link className="dashboard-metric-card" data-tone={tone} key={label} to={to}>{body}</Link>
+      : <article className="dashboard-metric-card" data-tone={tone} key={label}>{body}</article>
   })}</div>
 }
 
@@ -45,11 +52,11 @@ function ReceivedOffersPanel({ offers = [], tenders = [], title = 'Soumissions r
       const action = role === 'commission' ? (sealed ? 'Ouvrir les plis' : 'Traiter le dossier') : 'Consulter'
       const dateValue = offer.dateSoumission || offer.createdAt
       const date = dateValue && !Number.isNaN(new Date(dateValue).getTime()) ? dateFormatter.format(new Date(dateValue)) : 'Date non renseignée'
-      return <article className="received-offer" key={offer.id}>
+      return <Link className="received-offer" key={offer.id} to={target}>
         <div className="received-offer__identity"><div className="received-offer__topline"><b>OFFRE-{displayReference(offer.reference || offer.id)}</b><Badge tone={statusTone(offer)}>{statusLabel(offer)}</Badge></div><h3>{tenderTitle(offer)}</h3><p>{sealed ? 'Identité du fournisseur masquée jusqu’à l’ouverture' : (offer.fournisseur?.nom || offer.fournisseur?.name || 'Fournisseur non renseigné')}</p></div>
         <div className="received-offer__meta"><span><small>DATE DE DÉPÔT</small><b>{date}</b></span><span><small>MONTANT PROPOSÉ</small><b>{sealed ? 'Confidentiel' : formatMoney(offer.montantPropose)}</b></span></div>
-        <Link className="received-offer__action" to={target}>{action}<ArrowUpRight size={14}/></Link>
-      </article>
+        <span className="received-offer__action">{action}<ArrowUpRight size={14}/></span>
+      </Link>
     })}{visibleOffers.length === 0 && <p className="received-offers__empty">{emptyMessage}</p>}</div>
   </section>
 }
@@ -61,12 +68,13 @@ function AdminDashboard({ summary, user, tenders, offers }) {
   // en retard ou renvoie un compteur vide.
   const receivedOffers = offers.filter((offer) => offer.statut !== 'BROUILLON').length
   const adminStats = [
-    [Send, 'Soumissions', receivedOffers, 'Offres déposées', 'navy'],
-    [BriefcaseBusiness, 'Appels publiés', summary?.appelsOffresPublies ?? 0, 'Procédures ouvertes', 'blue'],
-    [UsersRound, 'Fournisseurs', summary?.nombreFournisseursInscrits ?? 0, 'Comptes enregistrés', 'ice'],
-    [AlertTriangle, 'Brouillons', summary?.appelsOffresBrouillon ?? 0, 'À finaliser', 'cream'],
+    [Send, 'Soumissions', receivedOffers, 'Offres déposées', 'navy', '/app/soumissions'],
+    [BriefcaseBusiness, 'Appels publiés', summary?.appelsOffresPublies ?? 0, 'Procédures ouvertes', 'blue', '/app/appels-offres'],
+    [UsersRound, 'Fournisseurs', summary?.nombreFournisseursInscrits ?? 0, 'Comptes enregistrés', 'ice', '/app/utilisateurs'],
+    [AlertTriangle, 'Brouillons', summary?.appelsOffresBrouillon ?? 0, 'À finaliser', 'cream', '/app/appels-offres'],
   ]
   const activeMarkets = tenders.slice(0, 3).map((tender) => ({
+    id: tender.id,
     title: tender.title,
     amount: tender.budget,
     status: tender.status,
@@ -94,12 +102,12 @@ function AdminDashboard({ summary, user, tenders, offers }) {
     <section className="admin-ai"><span><Sparkles size={20}/></span><div className="admin-ai__intro"><b>Aperçu Intelligent ProcureAI</b><small>Données actualisées</small></div><article><b>ACTIVITÉ</b><p>{receivedOffers} offre(s) reçue(s) sur {summary?.nombreAppelsOffres ?? tenders.length} procédure(s).</p></article><article><b>PARTICIPATION</b><p>Moyenne réelle de {summary?.tauxParticipationMoyen ?? 0} offre(s) par appel publié.</p></article><article><b>SUIVI</b><p>{summary?.appelsOffresBrouillon ?? 0} appel(s) d’offres restent à finaliser.</p></article></section>
 
     <div className="admin-dashboard__main">
-      <div className="admin-stats">{adminStats.map(([Icon,label,value,helper,tone])=><article className={`admin-stat admin-stat--${tone}`} key={label}><header><span>{label}</span><i><Icon size={17}/></i></header><strong>{value}</strong><small>{helper}</small></article>)}</div>
+      <div className="admin-stats">{adminStats.map(([Icon,label,value,helper,tone,to])=><Link className={`admin-stat admin-stat--${tone}`} to={to} key={label}><header><span>{label}</span><i><Icon size={17}/></i></header><strong>{value}</strong><small>{helper}</small></Link>)}</div>
       <section className="admin-chart"><header><div><h2>Offres déposées</h2><p>Historique réel des six derniers mois</p></div><Link to="/app/soumissions">Consulter les offres <ArrowUpRight size={13}/></Link></header><div className="admin-chart__plot"><div className="admin-chart__y"><span>{maxMonthly}</span><span>{Math.round(maxMonthly * .75)}</span><span>{Math.round(maxMonthly * .5)}</span><span>{Math.round(maxMonthly * .25)}</span><span>0</span></div><svg viewBox="0 0 700 235" preserveAspectRatio="none" aria-label="Nombre d’offres réellement déposées par mois"><defs><linearGradient id="adminArea" x1="0" x2="0" y1="0" y2="1"><stop stopColor="#567c8d" stopOpacity=".28"/><stop offset="1" stopColor="#567c8d" stopOpacity="0"/></linearGradient></defs>{chartLine && <><path className="admin-chart__area" d={chartArea}/><path className="admin-chart__line" d={chartLine}/></>}</svg><div className="admin-chart__months">{monthly.map((item, index)=><span key={`${item.month}-${index}`}>{item.month}</span>)}</div></div></section>
     </div>
 
     <ReceivedOffersPanel offers={offers} tenders={tenders} title="Soumissions reçues" subtitle="Les dépôts les plus récents sur l’ensemble de la plateforme." role="admin" />
-    <section className="admin-markets"><header><div><h2>Appels d’offres récents</h2><p>Statut, budget et échéance issus de la base</p></div><CircleDollarSign size={19}/></header><div>{activeMarkets.map(({title,amount,status,deadline})=><article key={title}><span className="admin-market__tag">{status}</span><div className="admin-market__line"><b>{title}</b><strong>{amount}</strong></div><small><span>Date limite : {deadline}</span><span>{status}</span></small></article>)}{activeMarkets.length === 0 && <p className="empty-copy">Aucun appel d’offres enregistré.</p>}</div></section>
+    <section className="admin-markets"><header><div><h2>Appels d’offres récents</h2><p>Statut, budget et échéance issus de la base</p></div><CircleDollarSign size={19}/></header><div>{activeMarkets.map(({id,title,amount,status,deadline})=><Link to={`/app/appels-offres/${id}`} key={id}><span className="admin-market__tag">{status}</span><div className="admin-market__line"><b>{title}</b><strong>{amount}</strong></div><small><span>Date limite : {deadline}</span><span>{status}</span></small></Link>)}{activeMarkets.length === 0 && <p className="empty-copy">Aucun appel d’offres enregistré.</p>}</div></section>
   </div>
 }
 
@@ -135,10 +143,10 @@ function SupplierDashboard({ summary, user, tenders, offers }) {
     <section className="supplier-next-action"><div className="supplier-next-action__icon"><Sparkles size={21}/></div><div><span className="eyebrow">PROCHAINE ACTION</span><h2>{nextAction.title}</h2><p>{nextAction.text}</p></div><Link className="btn btn--primary" to={nextAction.to}>{nextAction.label}<ArrowUpRight size={16}/></Link></section>
 
     <DashboardMetricCards items={[
-      [Send, 'OFFRES SOUMISSIONNÉES', submitted, 'Dossiers déposés'],
-      [Sparkles, 'EN COURS D’ANALYSE', evaluating, 'Soumissions examinées'],
-      [FileStack, 'OFFRES ACCEPTÉES', accepted, 'Décisions favorables'],
-      [ShieldAlert, 'OFFRES REJETÉES', rejected, 'Décisions défavorables', 'red'],
+      [Send, 'OFFRES SOUMISSIONNÉES', submitted, 'Dossiers déposés', 'blue', '/app/soumissions'],
+      [Sparkles, 'EN COURS D’ANALYSE', evaluating, 'Soumissions examinées', 'blue', '/app/soumissions'],
+      [FileStack, 'OFFRES ACCEPTÉES', accepted, 'Décisions favorables', 'blue', '/app/soumissions'],
+      [ShieldAlert, 'OFFRES REJETÉES', rejected, 'Décisions défavorables', 'red', '/app/soumissions'],
     ]} />
 
     <div className="supplier-dashboard__charts">
@@ -166,10 +174,10 @@ function CommissionDashboard({ tenders, offers, user }) {
     return rightWeight - leftWeight || new Date(right.dateSoumission || right.createdAt) - new Date(left.dateSoumission || left.createdAt)
   })
   const stats = [
-    [FileStack, 'Offres non ouvertes', sealedOffers.length, 'À ouvrir avant leur analyse', 'blue'],
-    [FileStack, 'Documents à vérifier', pendingDocuments.length, 'Vérification à faire', 'navy'],
-    [Sparkles, 'Offres à analyser', waitingAnalysis.length, 'Analyse à faire', 'green'],
-    [ShieldAlert, 'Décisions à prendre', waitingDecision.length, 'Décision à rendre', 'orange'],
+    [FileStack, 'Offres non ouvertes', sealedOffers.length, 'À ouvrir avant leur analyse', 'blue', '/app/analyse'],
+    [FileStack, 'Documents à vérifier', pendingDocuments.length, 'Vérification à faire', 'navy', '/app/analyse'],
+    [Sparkles, 'Offres à analyser', waitingAnalysis.length, 'Analyse à faire', 'green', '/app/analyse'],
+    [ShieldAlert, 'Décisions à prendre', waitingDecision.length, 'Décision à rendre', 'orange', '/app/analyse'],
   ]
   return <div className="dashboard-page commission-dashboard">
     <header className="dashboard-welcome"><div><span className="eyebrow">ESPACE COMMISSION</span><h1>Bonjour, {firstName}</h1><p>Traitez les pièces, enregistrez vos notes et motivez chaque décision. Les actions de la commission sont conservées dans le journal d’audit.</p></div><div className="dashboard-welcome__actions"><Link className="btn btn--primary" to="/app/analyse">Ouvrir l’analyse approfondie</Link></div></header>
@@ -186,10 +194,10 @@ function AuthorityDashboard({ summary, user, tenders, offers }) {
   const awarded = tenders.filter((t) => t.status === 'Attribué').length
 
   const stats = [
-    [BriefcaseBusiness, 'Procédures actives', published, 'Appels ouverts aux soumissions', 'navy'],
-    [Send, 'Plis enregistrés', offers.length, 'Offres reçues sur vos marchés', 'blue'],
-    [FileStack, 'Évaluation / attribution', inEval, 'Examen ou attribution en attente', 'orange'],
-    [CircleDollarSign, 'Marchés attribués', awarded, 'Contrats finalisés', 'green'],
+    [BriefcaseBusiness, 'Procédures actives', published, 'Appels ouverts aux soumissions', 'navy', '/app/appels-offres'],
+    [Send, 'Plis enregistrés', offers.length, 'Offres reçues sur vos marchés', 'blue', '/app/soumissions'],
+    [FileStack, 'Évaluation / attribution', inEval, 'Examen ou attribution en attente', 'orange', '/app/appels-offres'],
+    [CircleDollarSign, 'Marchés attribués', awarded, 'Contrats finalisés', 'green', '/app/contrats'],
   ]
 
   return (
@@ -265,10 +273,10 @@ function AuditorDashboard({ summary, user, tenders, offers }) {
   const totalContracts = summary?.kpis?.appelOffresAttribues ?? tenders.filter((t) => t.status === 'Attribué').length
 
   const stats = [
-    [Megaphone, 'Procédures sous revue', totalTenders, 'Appels d’offres surveillés', 'navy'],
-    [ShieldAlert, 'Alertes d’anomalie IA', alertsCount, 'Signaux à vérifier (prix / collusion)', alertsCount > 0 ? 'orange' : 'green'],
-    [Sparkles, 'Taux de conformité', `${complianceRate}%`, 'Conformité administrative des plis', 'blue'],
-    [CircleDollarSign, 'Marchés attribués', totalContracts, 'Décisions enregistrées', 'green'],
+    [Megaphone, 'Procédures sous revue', totalTenders, 'Appels d’offres surveillés', 'navy', '/app/appels-offres'],
+    [ShieldAlert, 'Alertes d’anomalie IA', alertsCount, 'Signaux à vérifier (prix / collusion)', alertsCount > 0 ? 'orange' : 'green', '/app/fraudes'],
+    [Sparkles, 'Taux de conformité', `${complianceRate}%`, 'Conformité administrative des plis', 'blue', '/app/audit'],
+    [CircleDollarSign, 'Marchés attribués', totalContracts, 'Décisions enregistrées', 'green', '/app/contrats'],
   ]
 
   return (
@@ -378,22 +386,22 @@ export default function DashboardPage() {
   let stats = []
   if (summary) {
     stats = [
-      [Megaphone, "Appels d’offres", summary.nombreAppelsOffres, `${summary.appelsOffresPublies} publiés`, 'navy'],
-      [FileStack, 'Offres reçues', summary.nombreOffresRecues, `Participation moyenne : ${summary.tauxParticipationMoyen}`, 'blue'],
-      [UsersRound, 'Fournisseurs inscrits', summary.nombreFournisseursInscrits, 'Comptes fournisseur', 'green'],
-      [WalletCards, 'Montant publié', formatMoney(summary.montantTotalEstimeAppelsPublies), `${summary.appelsOffresBrouillon} brouillons · ${summary.appelsOffresArchives} archivés`, 'orange'],
+      [Megaphone, "Appels d’offres", summary.nombreAppelsOffres, `${summary.appelsOffresPublies} publiés`, 'navy', '/app/appels-offres'],
+      [FileStack, 'Offres reçues', summary.nombreOffresRecues, `Participation moyenne : ${summary.tauxParticipationMoyen}`, 'blue', '/app/soumissions'],
+      [UsersRound, 'Fournisseurs inscrits', summary.nombreFournisseursInscrits, 'Comptes fournisseur', 'green', '/app/utilisateurs'],
+      [WalletCards, 'Montant publié', formatMoney(summary.montantTotalEstimeAppelsPublies), `${summary.appelsOffresBrouillon} brouillons · ${summary.appelsOffresArchives} archivés`, 'orange', '/app/appels-offres'],
     ]
   } else if (role === 'supplier') {
     stats = [
-      [Megaphone, 'Opportunités publiées', tenders.length, 'Appels visibles pour ce compte', 'navy'],
-      [Send, 'Mes soumissions', offers.length, 'Offres déposées', 'blue'],
-      [FileStack, 'Documents déposés', offers.reduce((total, offer) => total + (offer.documents?.length || 0), 0), 'Documents liés à mes offres', 'green'],
-      [Archive, 'Offres acceptées', offers.filter((offer) => offer.statut === 'ACCEPTEE').length, 'Statut retourné par l’API', 'orange'],
+      [Megaphone, 'Opportunités publiées', tenders.length, 'Appels visibles pour ce compte', 'navy', '/app/appels-offres'],
+      [Send, 'Mes soumissions', offers.length, 'Offres déposées', 'blue', '/app/soumissions'],
+      [FileStack, 'Documents déposés', offers.reduce((total, offer) => total + (offer.documents?.length || 0), 0), 'Documents liés à mes offres', 'green', '/app/documents'],
+      [Archive, 'Offres acceptées', offers.filter((offer) => offer.statut === 'ACCEPTEE').length, 'Statut retourné par l’API', 'orange', '/app/soumissions'],
     ]
   } else {
     stats = [
-      [Megaphone, "Appels d’offres", tenders.length, 'Procédures accessibles', 'navy'],
-      [FileStack, 'Offres accessibles', offers.length, 'Soumissions reçues', 'blue'],
+      [Megaphone, "Appels d’offres", tenders.length, 'Procédures accessibles', 'navy', '/app/appels-offres'],
+      [FileStack, 'Offres accessibles', offers.length, 'Soumissions reçues', 'blue', '/app/soumissions'],
     ]
   }
 
