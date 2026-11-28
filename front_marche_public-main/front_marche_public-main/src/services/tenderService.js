@@ -27,7 +27,7 @@ function toApi(data = {}) {
 
 export function mapTender(tender) {
   if (!tender) return tender
-  const documents = (tender.documents || []).map((doc) => ({ ...doc, nomOriginal: doc.originalName, nom: doc.label }))
+  const documents = (tender.documents || []).map((doc) => ({ ...doc, nomOriginal: doc.originalName, nom: doc.label, tailleOctets: doc.size }))
   const mappedStatus = {
     brouillon: 'BROUILLON',
     en_validation: 'EN_VALIDATION',

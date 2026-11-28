@@ -17,6 +17,8 @@ router.get('/:id', authenticate, requirePermission('bids:view'), ctrl.getBid);
 router.post('/:id/documents', authenticate, requirePermission('bids:submit'), upload.single('file'), ctrl.uploadBidDocument);
 router.post('/:id/submit', authenticate, requirePermission('bids:submit'), ctrl.submitBid);
 router.post('/:id/analyze', authenticate, requirePermission('bids:analyze'), ctrl.analyzeBid);
+router.post('/:id/committee-decision', authenticate, requirePermission('evaluations:manage'), ctrl.committeeDecision);
+router.post('/:id/documents/:documentId/review', authenticate, requirePermission('evaluations:manage'), ctrl.reviewDocument);
 router.post('/:id/recompute', authenticate, requirePermission('bids:analyze'), evalCtrl.recomputeBid);
 router.get('/:id/evaluations', authenticate, requirePermission('bids:view'), evalCtrl.listEvaluations);
 router.post('/:id/award', authenticate, requirePermission('contracts:manage'), contractCtrl.awardContract);

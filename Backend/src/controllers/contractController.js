@@ -11,6 +11,8 @@ function generateRef(prefix) {
 const awardContract = asyncHandler(async (req, res) => {
   const bid = await Bid.findByPk(req.params.id, { include: [{ model: Score, as: 'score' }] });
   if (!bid) return res.status(404).json({ error: 'Soumission introuvable' });
+  if (bid.committeeDecision !== 'validee')
+    return res.status(400).json({ error: 'La commission doit d\'abord valider cette offre avant attribution' });
 
   const tender = await Tender.findByPk(bid.tenderId);
   const existing = await Contract.findOne({ where: { bidId: bid.id } });

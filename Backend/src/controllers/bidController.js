@@ -165,8 +165,67 @@ const analyzeBid = asyncHandler(async (req, res) => {
   });
   await score.save();
 
+  bid.analyzedAt = new Date();
+  await bid.save();
+
   await writeAudit({ user: req.user, action: 'ANALYZE_BID', entity: 'Bid', entityId: bid.id, req });
   res.json({ message: 'Analyse terminee', compliance, scores, summary, bid });
+});
+
+// Decision de la commission d'evaluation : valide ou rejette l'offre (Module 3).
+const committeeDecision = asyncHandler(async (req, res) => {
+  const { decision, comment } = req.body;
+  if (!['validee', 'rejetee'].includes(decision))
+    return res.status(400).json({ error: 'Decision invalide (validee ou rejetee attendu)' });
+  if (!comment || comment.trim().length < 10)
+    return res.status(400).json({ error: 'Un motif d\'au moins 10 caracteres est requis' });
+
+  const bid = await Bid.findByPk(req.params.id);
+  if (!bid) return res.status(404).json({ error: 'Soumission introuvable' });
+
+  bid.committeeDecision = decision;
+  bid.committeeComment = comment.trim();
+  bid.committeeReviewerId = req.user.id;
+  bid.committeeDecidedAt = new Date();
+  bid.status = decision === 'validee' ? 'conforme' : 'non_conforme';
+  await bid.save();
+
+  await writeAudit({
+    user: req.user,
+    action: 'COMMITTEE_DECISION',
+    entity: 'Bid',
+    entityId: bid.id,
+    req,
+    details: { decision, comment: comment.trim() },
+  });
+  res.json({ message: 'Decision de la commission enregistree', bid });
+});
+
+// Revue motivee d'une piece deposee (conforme / non conforme) par la commission.
+const reviewDocument = asyncHandler(async (req, res) => {
+  const { status, comment } = req.body;
+  if (!['conforme', 'non_conforme'].includes(status))
+    return res.status(400).json({ error: 'Statut invalide (conforme ou non_conforme attendu)' });
+  if (!comment || comment.trim().length < 10)
+    return res.status(400).json({ error: 'Un motif d\'au moins 10 caracteres est requis' });
+
+  const document = await BidDocument.findOne({ where: { id: req.params.documentId, bidId: req.params.id } });
+  if (!document) return res.status(404).json({ error: 'Document introuvable' });
+
+  document.reviewStatus = status;
+  document.reviewComment = comment.trim();
+  document.reviewedAt = new Date();
+  await document.save();
+
+  await writeAudit({
+    user: req.user,
+    action: 'REVIEW_BID_DOCUMENT',
+    entity: 'BidDocument',
+    entityId: document.id,
+    req,
+    details: { status, comment: comment.trim() },
+  });
+  res.json({ message: 'Revue enregistree', document });
 });
 
 const getBid = asyncHandler(async (req, res) => {
@@ -176,6 +235,7 @@ const getBid = asyncHandler(async (req, res) => {
       { model: Supplier, as: 'supplier' },
       { model: Score, as: 'score' },
       { model: Tender, as: 'tender' },
+      { model: User, as: 'committeeReviewer', attributes: ['id', 'firstName', 'lastName'] },
     ],
   });
   if (!bid) return res.status(404).json({ error: 'Soumission introuvable' });
@@ -206,6 +266,8 @@ module.exports = {
   uploadBidDocument,
   submitBid,
   analyzeBid,
+  committeeDecision,
+  reviewDocument,
   getBid,
   listBidsByTender,
   listMyBids,

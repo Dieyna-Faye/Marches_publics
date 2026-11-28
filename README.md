@@ -9,86 +9,61 @@ Plateforme dématérialisée d'assistance et de sécurisation du cycle complet d
 
 Pour tester et évaluer chaque espace utilisateur, voici l'ensemble des comptes préconfigurés et prêts à l'emploi.
 
-### 1. Comptes Principaux de Démonstration (5 Acteurs Clés)
+### Comptes de Démonstration (5 Acteurs Clés)
 
-> **Mot de passe commun :** `PffDemo-2026!`
+> **Mot de passe commun :** `MotDePasse123!` (généré par `npm run seed`, voir `Backend/src/seed/seed.js`)
 
-| Rôle / Acteur | Nom du compte | Identifiant (Email) | Mot de passe | Espace & Responsabilités Métiers |
-| :--- | :--- | :--- | :--- | :--- |
-| **👑 Administrateur** | Admin Demo | `admin@marche.gov` | `PffDemo-2026!` | **Administration :** Supervision globale de la plateforme, gestion des comptes utilisateurs, attribution des rôles et habilitations, audit global. |
-| **🏛️ Autorité Contractante** | Awa Diallo | `autorite@marche.gov` | `PffDemo-2026!` | **Espace Acheteur :** Création des DAO, publication des appels d'offres, clôture des soumissions, attribution définitive et publication des résultats. |
-| **🏢 Fournisseur 1** | Cheikh Ndiaye *(SARL Construction Plus)* | `supplier1@fournisseur.sn` | `PffDemo-2026!` | **Espace Candidat :** Consultation des marchés ouverts, préparation et dépôt d'offres sous pli scellé, obtention du récépissé horodaté avec hash SHA-256. |
-| **🏢 Fournisseur 2** | Aminata Ba *(EURL Bâtiment Sud)* | `supplier2@fournisseur.sn` | `PffDemo-2026!` | **Espace Candidat :** Dépôt d'offres concurrentes, suivi de statut (reçu, en évaluation, attribué ou rejeté). |
-| **⚖️ Commission d’Évaluation** | Moussa Fall | `commission@marche.gov` | `PffDemo-2026!` | **Espace Commission :** Tenue formelle de la séance d'ouverture des plis (génération du PV), vérification administrative, notation technique et financière assistée par IA. |
-| **🔍 Auditeur / Contrôleur** | Fatou Sow | `auditeur@marche.gov` | `PffDemo-2026!` | **Espace Contrôle :** Consultation des journaux d'audit inaltérables, traçabilité des opérations, inspection des alertes IA de suspicion de collusion ou fraude. |
-
----
-
-### 2. Comptes Complémentaires (Scénarios d'Évaluation Avancés)
-
-> **Mot de passe commun :** `Scenario-2026!`
-
-Ces comptes sont associés à des procédures à différents stades de maturité (marché en cours d'évaluation, marché attribué, exécution de contrat) :
-
-| Rôle / Acteur | Identifiant (Email) | Mot de passe | Contexte & Scénario Métier |
+| Rôle / Acteur | Nom du compte | Identifiant (Email) | Espace & Responsabilités Métiers |
 | :--- | :--- | :--- | :--- |
-| **🏛️ Autorité (Scénarios)** | `autorite.scenario@marche.gov` | `Scenario-2026!` | Gestionnaire des marchés modèles (informatique, maintenance, mobilier). |
-| **⚖️ Commission (Scénarios)** | `commission.scenario@marche.gov` | `Scenario-2026!` | Traitement des dossiers d'évaluation avec pièces conformes et non conformes. |
-| **🏢 Fournisseur (Sahel Equipements)** | `scenario.fournisseur1@demo.sn` | `Scenario-2026!` | Candidat ayant déposé une offre actuellement en cours d'évaluation. |
-| **🏢 Fournisseur (Teranga Services)** | `scenario.fournisseur2@demo.sn` | `Scenario-2026!` | Attributaire du marché de maintenance active (suivi des jalons et paiements). |
-| **🏢 Fournisseur (Bati Sénégal Demo)** | `scenario.fournisseur3@demo.sn` | `Scenario-2026!` | Attributaire du marché de réhabilitation réceptionné avec note finale. |
+| **👑 Administrateur** | Admin Demo | `admin@marche.gov` | **Administration :** Supervision globale de la plateforme, gestion des comptes utilisateurs, attribution des rôles et habilitations, audit global. |
+| **🏛️ Autorité Contractante** | Awa Diallo | `autorite@marche.gov` | **Espace Acheteur :** Création des DAO, publication des appels d'offres, clôture des soumissions, attribution définitive et publication des résultats. |
+| **🏢 Fournisseur 1** | Cheikh Ndiaye *(SARL Construction Plus)* | `supplier1@fournisseur.sn` | **Espace Candidat :** Consultation des marchés ouverts, préparation et dépôt d'offres sous pli scellé, obtention du récépissé horodaté avec hash SHA-256. |
+| **🏢 Fournisseur 2** | Aminata Ba *(EURL Bâtiment Sud)* | `supplier2@fournisseur.sn` | **Espace Candidat :** Dépôt d'offres concurrentes, suivi de statut (reçu, en évaluation, attribué ou rejeté). |
+| **⚖️ Commission d’Évaluation** | Moussa Fall | `commission@marche.gov` | **Espace Commission :** Tenue formelle de la séance d'ouverture des plis (génération du PV), vérification administrative, notation technique et financière assistée par IA. |
+| **🔍 Auditeur / Contrôleur** | Fatou Sow | `auditeur@marche.gov` | **Espace Contrôle :** Consultation des journaux d'audit inaltérables, traçabilité des opérations, inspection des alertes IA de suspicion de collusion ou fraude. |
+
+> Le script de seed recrée aussi un appel d'offres déjà attribué avec un contrat de suivi d'exécution (Module 6), pour tester directement les écrans de contrat/paiements/jalons sans refaire tout le cycle de soumission.
 
 ---
 
 ## 🚀 Démarrage Rapide des Composants
 
-### 1. Démarrer le Backend (Node.js Express + PostgreSQL)
+Les commandes ci-dessous sont celles qui existent réellement dans les `package.json` du projet (vérifiées en exécution). Par défaut, le backend utilise **SQLite** (zéro installation de base de données requise) — MySQL/PostgreSQL restent possibles via `.env` mais demandent d'installer le driver correspondant (`mysql2` ou `pg`), non fourni par défaut.
 
-```powershell
-# Accéder au dossier backend
-Set-Location c:\projet_PFF$\projet_PFF-main\Backend
+### 1. Démarrer le Backend (Node.js / Express)
 
-# Installer les dépendances (si pas encore fait)
+```bash
+cd Backend
 npm install
-
-# Initialiser et migrer la base PostgreSQL
-npm run db:init
-
-# Charger les comptes et données de base (si première installation)
-npm run seed
-npm run seed:scenarios
-
-# Démarrer le serveur
-npm start
+cp .env.example .env          # garder DB_DIALECT=sqlite pour demarrer sans rien installer
+npm run seed                   # cree/recree la base + les 5 comptes de demo (ecrase les donnees existantes)
+npm start                      # ou: npm run dev (redemarrage auto)
 ```
-> Le backend est accessible sur : `http://localhost:4000` (API sur `http://localhost:4000/api`).
+> API accessible sur `http://localhost:4000/api`.
 
-### 2. Démarrer le Frontend (React 19 + Vite 8)
+### 2. Démarrer le Microservice d'Intelligence Artificielle (FastAPI)
 
-```powershell
-# Accéder au dossier frontend
-Set-Location c:\projet_PFF$\front_marche_public-main\front_marche_public-main
+```bash
+cd IA/AI_Service
+python3 -m venv venv
+source venv/bin/activate       # Windows : venv\Scripts\activate
+pip install -r requirements.txt
+cp .env.example .env           # adapter AI_PORT si le port par defaut est deja utilise
+python main.py
+```
+> Microservice IA accessible sur `http://localhost:<AI_PORT>` (5000 par défaut — sur macOS, ce port est souvent déjà pris, changez `AI_PORT` dans `IA/AI_Service/.env` le cas échéant). Pensez à reporter la même valeur dans `Backend/.env` (`AI_SERVICE_URL`).
 
-# Démarrer le serveur de développement Vite
+### 3. Démarrer le Frontend (React 19 + Vite)
+
+```bash
+cd front_marche_public-main/front_marche_public-main
+npm install
+cp .env.example .env            # VITE_API_URL doit pointer vers l'API backend (http://localhost:4000/api)
 npm run dev
 ```
-> L'interface web est accessible sur : `http://localhost:5173`.
+> Interface web accessible sur `http://localhost:5173`.
 
-### 3. Démarrer le Microservice d'Intelligence Artificielle (FastAPI)
-
-```powershell
-# Accéder au dossier IA
-Set-Location c:\projet_PFF$\projet_PFF-main\IA\AI_Service
-
-# Activer l'environnement virtuel et installer les dépendances
-py -3 -m venv .venv
-.\.venv\Scripts\Activate.ps1
-pip install -r requirements.txt
-
-# Lancer le service IA
-uvicorn main:app --host 127.0.0.1 --port 5000
-```
-> Le microservice IA est accessible sur : `http://127.0.0.1:5000`.
+⚠️ **Dossier `projet_PFF-main/` :** c'est une copie historique dupliquée de `Backend/` et `IA/`, désynchronisée du code actuel. Le code de référence est à la racine (`Backend/`, `IA/`, `front_marche_public-main/`) — ne pas développer dans `projet_PFF-main/`.
 
 ---
 

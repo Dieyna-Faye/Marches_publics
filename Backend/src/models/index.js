@@ -112,6 +112,11 @@ Bid.init(
     receiptHash: { type: DataTypes.STRING },
     automaticSummary: { type: DataTypes.TEXT },
     extractedText: { type: DataTypes.TEXT },
+    analyzedAt: { type: DataTypes.DATE },
+    committeeDecision: { type: DataTypes.STRING }, // validee, rejetee
+    committeeComment: { type: DataTypes.TEXT },
+    committeeReviewerId: { type: DataTypes.UUID },
+    committeeDecidedAt: { type: DataTypes.DATE },
   },
   { sequelize, modelName: 'Bid', tableName: 'bids' }
 );
@@ -132,6 +137,9 @@ BidDocument.init(
     expiryDate: { type: DataTypes.DATE },
     isExpired: { type: DataTypes.BOOLEAN, defaultValue: false },
     extractedText: { type: DataTypes.TEXT },
+    reviewStatus: { type: DataTypes.STRING }, // conforme, non_conforme
+    reviewComment: { type: DataTypes.TEXT },
+    reviewedAt: { type: DataTypes.DATE },
   },
   { sequelize, modelName: 'BidDocument', tableName: 'bid_documents' }
 );
@@ -311,6 +319,8 @@ Bid.belongsTo(Tender, { foreignKey: 'tenderId', as: 'tender' });
 
 Supplier.hasMany(Bid, { foreignKey: 'supplierId', as: 'bids' });
 Bid.belongsTo(Supplier, { foreignKey: 'supplierId', as: 'supplier' });
+
+Bid.belongsTo(User, { foreignKey: 'committeeReviewerId', as: 'committeeReviewer' });
 
 Bid.hasMany(BidDocument, { foreignKey: 'bidId', as: 'documents' });
 BidDocument.belongsTo(Bid, { foreignKey: 'bidId', as: 'bid' });

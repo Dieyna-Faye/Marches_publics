@@ -37,10 +37,25 @@ const BID_STATUSES = [
 
 const TENDER_STATUSES = [
   'brouillon',
+  'en_validation',
   'publie',
   'cloture',
+  'en_ouverture',
+  'en_evaluation',
+  'en_attribution',
   'attribue',
+  'annule',
   'archive',
+];
+
+// Statuts visibles par le grand public (transparence des marches publics, hors brouillons/annulations)
+const PUBLIC_TENDER_STATUSES = [
+  'publie',
+  'cloture',
+  'en_ouverture',
+  'en_evaluation',
+  'en_attribution',
+  'attribue',
 ];
 
 const ADMIN_DOCS = [
@@ -53,4 +68,12 @@ const ADMIN_DOCS = [
   'offre_financiere_signee',
 ];
 
-module.exports = { ROLES, ROLE_LABELS, TENDER_TYPES, BID_STATUSES, TENDER_STATUSES, ADMIN_DOCS };
+module.exports = {
+  ROLES,
+  ROLE_LABELS,
+  TENDER_TYPES,
+  BID_STATUSES,
+  TENDER_STATUSES,
+  PUBLIC_TENDER_STATUSES,
+  ADMIN_DOCS,
+};

@@ -28,9 +28,10 @@ const ROLE_PERMISSIONS = {
     'contracts:manage',
     'dashboard:view',
     'alerts:manage',
+    'audit:view',
   ],
   supplier: ['tenders:view', 'bids:submit', 'bids:view', 'scores:view'],
-  commission: ['tenders:view', 'bids:view', 'bids:analyze', 'evaluations:manage', 'scores:view', 'dashboard:view'],
+  commission: ['tenders:view', 'bids:view', 'bids:analyze', 'evaluations:manage', 'scores:view', 'dashboard:view', 'audit:view'],
   auditor: ['tenders:view', 'bids:view', 'scores:view', 'alerts:manage', 'audit:view', 'dashboard:view'],
 };
 

@@ -7,8 +7,14 @@ const fraudCtrl = require('../controllers/fraudController');
 const { validate } = require('../middleware/validate');
 const { tenderSchema, bidSchema, criteriaSchema } = require('../validators/schemas');
 const authenticate = require('../middleware/authenticate');
+const optionalAuthenticate = require('../middleware/optionalAuthenticate');
 const { requirePermission } = require('../middleware/authorize');
 const { upload } = require('../middleware/upload');
+
+// Acces public (transparence de la commande publique, sans authentification)
+router.get('/public', ctrl.listPublicTenders);
+router.get('/public/:id', ctrl.getPublicTender);
+router.get('/:id/documents/:documentId/download', optionalAuthenticate, ctrl.downloadTenderDocument);
 
 // Appels d'offres
 router.get('/', authenticate, requirePermission('tenders:view'), ctrl.listTenders);
@@ -16,7 +22,11 @@ router.get('/published', authenticate, requirePermission('tenders:view'), ctrl.l
 router.post('/', authenticate, requirePermission('tenders:manage'), validate(tenderSchema), ctrl.createTender);
 router.get('/:id', authenticate, requirePermission('tenders:view'), ctrl.getTender);
 router.put('/:id', authenticate, requirePermission('tenders:manage'), validate(tenderSchema), ctrl.updateTender);
+router.post('/:id/submit-validation', authenticate, requirePermission('tenders:manage'), ctrl.submitValidation);
 router.post('/:id/publish', authenticate, requirePermission('tenders:publish'), ctrl.publishTender);
+router.post('/:id/close', authenticate, requirePermission('tenders:manage'), ctrl.closeTender);
+router.post('/:id/open-bids', authenticate, requirePermission('evaluations:manage'), ctrl.openBids);
+router.post('/:id/cancel', authenticate, requirePermission('tenders:manage'), ctrl.cancelTender);
 router.post('/:id/archive', authenticate, requirePermission('tenders:manage'), ctrl.archiveTender);
 router.post('/:id/documents', authenticate, requirePermission('tenders:manage'), upload.single('file'), ctrl.addTenderDocument);
 

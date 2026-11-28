@@ -7,9 +7,12 @@ Technologies : FastAPI, Scikit-learn, OCR, NLP, Isolation Forest.
 import os
 import shutil
 from typing import Dict, Any, List, Optional
+from dotenv import load_dotenv
 from fastapi import FastAPI, UploadFile, File, Form, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
+
+load_dotenv()
 
 from src.ocr import extract_text_from_pdf
 from src.nlp_similarity import compute_similarity_matrix
