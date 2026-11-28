@@ -1,11 +1,12 @@
 const asyncHandler = require('express-async-handler');
-const fs = require('fs');
+const { Op } = require('sequelize');
 const models = require('../models');
-const { Tender, TenderDocument, User } = models;
-const { TENDER_TYPES, TENDER_STATUSES, PUBLIC_TENDER_STATUSES } = require('../config/constants');
+const { Tender, TenderDocument, User, Bid, Supplier, BidDocument } = models;
+const { TENDER_TYPES, TENDER_STATUSES } = require('../config/constants');
 const { writeAudit } = require('../middleware/audit');
 const { UPLOAD_DIR } = require('../middleware/upload');
 const path = require('path');
+const fs = require('fs');
 
 function generateReference() {
   const year = new Date().getFullYear();
@@ -34,30 +35,23 @@ const createTender = asyncHandler(async (req, res) => {
 const listTenders = asyncHandler(async (req, res) => {
   const where = {};
   if (req.query.status) where.status = req.query.status;
+  if (req.query.type) where.type = req.query.type;
+  if (req.user.role === 'supplier') where.status = 'publie';
   const tenders = await Tender.findAll({
     where,
-    include: [{ model: TenderDocument, as: 'documents' }],
+    include: [{ model: TenderDocument, as: 'documents', ...(req.user.role === 'supplier' ? { attributes: ['id', 'label', 'originalName', 'mimeType', 'size'] } : {}) }],
     order: [['createdAt', 'DESC']],
   });
   res.json(tenders);
 });
 
-const listPublishedTenders = asyncHandler(async (req, res) => {
-  const tenders = await Tender.findAll({
-    where: { status: 'publie' },
-    include: [{ model: TenderDocument, as: 'documents' }],
-    order: [['publishedAt', 'DESC']],
-  });
-  res.json(tenders);
-});
-
-// Liste publique (sans authentification) : transparence de la commande publique.
 const listPublicTenders = asyncHandler(async (req, res) => {
-  const where = { status: PUBLIC_TENDER_STATUSES };
+  const where = { status: 'publie' };
   if (req.query.type) where.type = req.query.type;
   const tenders = await Tender.findAll({
     where,
-    include: [{ model: TenderDocument, as: 'documents' }],
+    attributes: ['id', 'reference', 'title', 'description', 'type', 'estimatedBudget', 'currency', 'submissionDeadline', 'status', 'publishedAt', 'createdAt', 'updatedAt'],
+    include: [{ model: TenderDocument, as: 'documents', attributes: ['id', 'label', 'originalName', 'mimeType', 'size'] }],
     order: [['publishedAt', 'DESC']],
   });
   res.json(tenders);
@@ -65,26 +59,35 @@ const listPublicTenders = asyncHandler(async (req, res) => {
 
 const getPublicTender = asyncHandler(async (req, res) => {
   const tender = await Tender.findOne({
-    where: { id: req.params.id, status: PUBLIC_TENDER_STATUSES },
-    include: [
-      { model: TenderDocument, as: 'documents' },
-      { model: User, as: 'creator', attributes: ['id', 'firstName', 'lastName'] },
-    ],
+    where: { id: req.params.id, status: 'publie' },
+    attributes: ['id', 'reference', 'title', 'description', 'type', 'estimatedBudget', 'currency', 'submissionDeadline', 'status', 'publishedAt', 'createdAt', 'updatedAt'],
+    include: [{ model: TenderDocument, as: 'documents', attributes: ['id', 'label', 'originalName', 'mimeType', 'size'] }],
   });
-  if (!tender) return res.status(404).json({ error: 'Appel d\'offres introuvable ou non publie' });
+  if (!tender) return res.status(404).json({ error: 'Appel d\'offres public introuvable' });
   res.json(tender);
 });
 
-// Telechargement du cahier des charges : public des lors que l'appel d'offres est publie.
 const downloadTenderDocument = asyncHandler(async (req, res) => {
-  const doc = await TenderDocument.findOne({ where: { id: req.params.documentId, tenderId: req.params.id } });
-  if (!doc) return res.status(404).json({ error: 'Document introuvable' });
-  const tender = await Tender.findByPk(req.params.id);
-  const isPublic = tender && PUBLIC_TENDER_STATUSES.includes(tender.status);
-  if (!isPublic && !req.user) return res.status(404).json({ error: 'Document introuvable' });
-  const filePath = path.resolve(doc.filePath);
-  if (!fs.existsSync(filePath)) return res.status(404).json({ error: 'Fichier introuvable sur le serveur' });
-  res.download(filePath, doc.originalName || path.basename(filePath));
+  const document = await TenderDocument.findOne({ where: { id: req.params.documentId, tenderId: req.params.id }, include: [{ model: Tender, as: 'tender' }] });
+  if (!document || !document.tender || document.tender.status !== 'publie') return res.status(404).json({ error: 'Document public introuvable' });
+  const root = fs.realpathSync(path.resolve(process.cwd(), UPLOAD_DIR));
+  const candidate = path.resolve(process.cwd(), document.filePath);
+  const relative = path.relative(root, candidate);
+  if (relative.startsWith('..') || path.isAbsolute(relative) || !fs.existsSync(candidate)) return res.status(404).json({ error: 'Document introuvable' });
+  const safePath = fs.realpathSync(candidate);
+  const realRelative = path.relative(root, safePath);
+  if (realRelative.startsWith('..') || path.isAbsolute(realRelative) || !fs.statSync(safePath).isFile()) return res.status(404).json({ error: 'Document introuvable' });
+  res.download(safePath, document.originalName || 'document.pdf');
+});
+
+const listPublishedTenders = asyncHandler(async (req, res) => {
+  const tenders = await Tender.findAll({
+    where: { status: 'publie' },
+    attributes: ['id', 'reference', 'title', 'description', 'type', 'estimatedBudget', 'currency', 'submissionDeadline', 'status', 'publishedAt', 'createdAt', 'updatedAt'],
+    include: [{ model: TenderDocument, as: 'documents', attributes: ['id', 'label', 'originalName', 'mimeType', 'size'] }],
+    order: [['publishedAt', 'DESC']],
+  });
+  res.json(tenders);
 });
 
 const getTender = asyncHandler(async (req, res) => {
@@ -95,6 +98,8 @@ const getTender = asyncHandler(async (req, res) => {
     ],
   });
   if (!tender) return res.status(404).json({ error: 'Appel d\'offres introuvable' });
+  if (req.user.role === 'supplier' && tender.status !== 'publie') return res.status(404).json({ error: 'Appel d\'offres introuvable' });
+  if (req.user.role === 'supplier') tender.documents = (tender.documents || []).map((doc) => ({ id: doc.id, label: doc.label, originalName: doc.originalName, mimeType: doc.mimeType, size: doc.size }));
   res.json(tender);
 });
 
@@ -110,82 +115,14 @@ const updateTender = asyncHandler(async (req, res) => {
   res.json(tender);
 });
 
-const submitValidation = asyncHandler(async (req, res) => {
-  const tender = await Tender.findByPk(req.params.id);
-  if (!tender) return res.status(404).json({ error: 'Appel d\'offres introuvable' });
-  if (tender.status !== 'brouillon')
-    return res.status(400).json({ error: 'Seul un appel d\'offres en brouillon peut etre soumis pour validation' });
-  tender.status = 'en_validation';
-  await tender.save();
-  await tender.reload({ include: [{ model: TenderDocument, as: 'documents' }, { model: User, as: 'creator', attributes: ['id', 'firstName', 'lastName', 'email'] }] });
-  await writeAudit({ user: req.user, action: 'SUBMIT_TENDER_VALIDATION', entity: 'Tender', entityId: tender.id, req });
-  res.json({ message: 'Appel d\'offres soumis pour validation', tender });
-});
-
 const publishTender = asyncHandler(async (req, res) => {
   const tender = await Tender.findByPk(req.params.id);
   if (!tender) return res.status(404).json({ error: 'Appel d\'offres introuvable' });
-  if (!['brouillon', 'en_validation'].includes(tender.status))
-    return res.status(400).json({ error: 'Appel d\'offres deja publie ou cloture' });
   tender.status = 'publie';
   tender.publishedAt = new Date();
   await tender.save();
-  await tender.reload({ include: [{ model: TenderDocument, as: 'documents' }, { model: User, as: 'creator', attributes: ['id', 'firstName', 'lastName', 'email'] }] });
   await writeAudit({ user: req.user, action: 'PUBLISH_TENDER', entity: 'Tender', entityId: tender.id, req });
   res.json({ message: 'Appel d\'offres publie', tender });
-});
-
-const closeTender = asyncHandler(async (req, res) => {
-  const tender = await Tender.findByPk(req.params.id);
-  if (!tender) return res.status(404).json({ error: 'Appel d\'offres introuvable' });
-  if (tender.status !== 'publie')
-    return res.status(400).json({ error: 'Seul un appel d\'offres publie peut etre cloture' });
-  tender.status = 'cloture';
-  await tender.save();
-  await tender.reload({ include: [{ model: TenderDocument, as: 'documents' }, { model: User, as: 'creator', attributes: ['id', 'firstName', 'lastName', 'email'] }] });
-  await writeAudit({ user: req.user, action: 'CLOSE_TENDER', entity: 'Tender', entityId: tender.id, req });
-  res.json({ message: 'Periode de soumission cloturee', tender });
-});
-
-// Seance d'ouverture des plis (Module 3) : verrouille les offres et ouvre la phase d'evaluation.
-const openBids = asyncHandler(async (req, res) => {
-  const tender = await Tender.findByPk(req.params.id);
-  if (!tender) return res.status(404).json({ error: 'Appel d\'offres introuvable' });
-  if (!['publie', 'cloture'].includes(tender.status))
-    return res.status(400).json({ error: 'L\'ouverture des plis n\'est possible qu\'apres publication ou cloture' });
-  const deadlinePassed = tender.submissionDeadline && new Date(tender.submissionDeadline) < new Date();
-  if (!deadlinePassed && !req.body.force)
-    return res.status(400).json({ error: 'La date limite de soumission n\'est pas encore atteinte (forcer si necessaire)' });
-
-  const { Bid } = models;
-  await Bid.update(
-    { status: 'en_evaluation' },
-    { where: { tenderId: tender.id, status: 'deposee' } }
-  );
-  tender.status = 'en_evaluation';
-  await tender.save();
-  await tender.reload({ include: [{ model: TenderDocument, as: 'documents' }, { model: User, as: 'creator', attributes: ['id', 'firstName', 'lastName', 'email'] }] });
-  await writeAudit({ user: req.user, action: 'OPEN_BIDS', entity: 'Tender', entityId: tender.id, req });
-  res.json({ message: 'Seance d\'ouverture des plis tenue, offres deverrouillees pour evaluation', tender });
-});
-
-const cancelTender = asyncHandler(async (req, res) => {
-  const tender = await Tender.findByPk(req.params.id);
-  if (!tender) return res.status(404).json({ error: 'Appel d\'offres introuvable' });
-  if (['attribue', 'archive', 'annule'].includes(tender.status))
-    return res.status(400).json({ error: 'Cet appel d\'offres ne peut plus etre annule' });
-  tender.status = 'annule';
-  await tender.save();
-  await tender.reload({ include: [{ model: TenderDocument, as: 'documents' }, { model: User, as: 'creator', attributes: ['id', 'firstName', 'lastName', 'email'] }] });
-  await writeAudit({
-    user: req.user,
-    action: 'CANCEL_TENDER',
-    entity: 'Tender',
-    entityId: tender.id,
-    req,
-    details: { reason: req.body.reason || '' },
-  });
-  res.json({ message: 'Appel d\'offres annule', tender });
 });
 
 const archiveTender = asyncHandler(async (req, res) => {
@@ -214,6 +151,128 @@ const addTenderDocument = asyncHandler(async (req, res) => {
   res.status(201).json(doc);
 });
 
+const submitForValidation = asyncHandler(async (req, res) => {
+  const tender = await Tender.findByPk(req.params.id);
+  if (!tender) return res.status(404).json({ error: 'Appel d\'offres introuvable' });
+  if (tender.status !== 'brouillon') {
+    return res.status(400).json({ error: 'Seul un appel d\'offres en brouillon peut être soumis pour validation.' });
+  }
+  tender.status = 'en_validation';
+  await tender.save();
+  await writeAudit({ user: req.user, action: 'SUBMIT_TENDER_VALIDATION', entity: 'Tender', entityId: tender.id, req });
+  res.json({ message: 'Appel d\'offres soumis pour validation avec succès.', tender });
+});
+
+const closeTender = asyncHandler(async (req, res) => {
+  const tender = await Tender.findByPk(req.params.id);
+  if (!tender) return res.status(404).json({ error: 'Appel d\'offres introuvable' });
+  if (tender.status !== 'publie') {
+    return res.status(400).json({ error: 'Seul un appel d\'offres publié peut être clôturé.' });
+  }
+  tender.status = 'cloture';
+  await tender.save();
+  await writeAudit({ user: req.user, action: 'CLOSE_TENDER', entity: 'Tender', entityId: tender.id, req });
+  res.json({ message: 'Période de soumission clôturée.', tender });
+});
+
+const openBidsSession = asyncHandler(async (req, res) => {
+  const tender = await Tender.findByPk(req.params.id);
+  if (!tender) return res.status(404).json({ error: 'Appel d\'offres introuvable' });
+
+  if (!['commission', 'authority', 'admin'].includes(req.user.role)) {
+    return res.status(403).json({ error: 'Seuls la commission d’évaluation ou l’autorité contractante peuvent ouvrir les plis.' });
+  }
+
+  const now = new Date();
+  const deadline = tender.submissionDeadline ? new Date(tender.submissionDeadline) : null;
+  const force = Boolean(req.body?.force || req.query?.force);
+  // Si le statut est encore 'publie' et que la deadline n'est pas passée (et ouverture anticipée non forcée)
+  if (tender.status === 'publie' && deadline && deadline > now && !force) {
+    return res.status(400).json({
+      error: `La date limite de soumission (${deadline.toLocaleString('fr-FR')}) n'est pas encore échue. Les plis restent scellés jusqu'à l'heure limite.`
+    });
+  }
+
+  if (['en_evaluation', 'en_attribution', 'attribue'].includes(tender.status)) {
+    return res.status(400).json({ error: 'Les plis de cet appel d\'offres ont déjà été ouverts.' });
+  }
+
+  // Récupérer toutes les offres déposées
+  const bids = await Bid.findAll({
+    where: { tenderId: tender.id, status: { [Op.ne]: 'brouillon' } },
+    include: [{ model: Supplier, as: 'supplier' }, { model: BidDocument, as: 'documents' }]
+  });
+
+  // Basculer l'appel d'offres en évaluation
+  tender.status = 'en_evaluation';
+  await tender.save();
+
+  // Basculer les offres déposées en évaluation
+  for (const bid of bids) {
+    if (bid.status === 'deposee' || bid.status === 'ouvert') {
+      bid.status = 'en_evaluation';
+      await bid.save();
+    }
+  }
+
+  const pvOpening = {
+    tenderReference: tender.reference,
+    tenderTitle: tender.title,
+    openedAt: now.toISOString(),
+    openedBy: {
+      id: req.user.id,
+      name: `${req.user.firstName} ${req.user.lastName}`,
+      role: req.user.role,
+    },
+    bidsCount: bids.length,
+    bids: bids.map((b) => ({
+      reference: b.reference,
+      supplier: b.supplier ? b.supplier.companyName : 'Fournisseur inconnu',
+      financialAmount: b.financialAmount,
+      currency: b.currency,
+      executionDelayDays: b.executionDelayDays,
+      documentsCount: (b.documents || []).length,
+      receiptHash: b.receiptHash,
+      submittedAt: b.submittedAt,
+    })),
+  };
+
+  await writeAudit({
+    user: req.user,
+    action: 'OPEN_BIDS_SESSION',
+    entity: 'Tender',
+    entityId: tender.id,
+    req,
+    details: pvOpening,
+  });
+
+  res.json({
+    message: 'Séance d’ouverture des plis formalisée avec succès.',
+    tender,
+    pv: pvOpening,
+    unsealedBidsCount: bids.length,
+  });
+});
+
+const cancelTender = asyncHandler(async (req, res) => {
+  const tender = await Tender.findByPk(req.params.id);
+  if (!tender) return res.status(404).json({ error: 'Appel d\'offres introuvable' });
+  if (['attribue', 'archive'].includes(tender.status)) {
+    return res.status(400).json({ error: 'Impossible d\'annuler une procédure déjà attribuée ou archivée.' });
+  }
+  tender.status = 'annule';
+  await tender.save();
+  await writeAudit({
+    user: req.user,
+    action: 'CANCEL_TENDER',
+    entity: 'Tender',
+    entityId: tender.id,
+    req,
+    details: { reason: req.body.reason || 'Annulation administrative motivée' },
+  });
+  res.json({ message: 'Appel d\'offres annulé.', tender });
+});
+
 module.exports = {
   createTender,
   listTenders,
@@ -223,10 +282,10 @@ module.exports = {
   downloadTenderDocument,
   getTender,
   updateTender,
-  submitValidation,
+  submitForValidation,
   publishTender,
   closeTender,
-  openBids,
+  openBidsSession,
   cancelTender,
   archiveTender,
   addTenderDocument,
