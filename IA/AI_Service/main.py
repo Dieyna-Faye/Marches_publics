@@ -122,7 +122,7 @@ def health_check():
         "status": "ok",
         "service": "AI_Service_Marches_Publics",
         "version": "1.0.0",
-        "chatbot_llm_enabled": bool(os.getenv("GEMINI_API_KEY")),
+        "chatbot_llm_enabled": bool(os.getenv("GROQ_API_KEY") or os.getenv("GEMINI_API_KEY")),
         "capabilities": [
             "OCR (Extraction scans & vérification mots-clés)",
             "NLP (Similarité TF-IDF & détection de plagiat)",
